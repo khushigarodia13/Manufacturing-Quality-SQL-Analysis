@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manufacturing Quality Analysis - SQL Query Interface</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+        @media (max-width: 968px) {
+            .main-content { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+        }
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .query-editor {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+        .query-editor:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        .results-panel {
+            grid-column: 1 / -1;
+        }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .results-table thead {
+            background: #667eea;
+            color: white;
+        }
+        .results-table th, .results-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .results-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .error-box {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #c62828;
+        }
+        .success-box {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #2e7d32;
+        }
+        .sample-queries li {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            list-style: none;
+        }
+        .sample-queries li:hover {
+            background: #e7f3ff;
+            border-left-color: #667eea;
+        }
+        .sample-queries li strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .sample-queries li code {
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏭 Manufacturing Quality Analysis</h1>
+            <p>SQL Query Interface - Analyze production quality data</p>
+        </div>
+        <div class="main-content">
+            <div class="panel">
+                <h2>📝 Write Your Query</h2>
+                <textarea id="queryEditor" class="query-editor" placeholder="Enter your SQL query here...&#10;&#10;Example:&#10;SELECT * FROM manufacturing_quality LIMIT 10;"></textarea>
+                <div>
+                    <button class="btn btn-primary" onclick="executeQuery()">▶ Run Query</button>
+                    <button class="btn btn-primary" onclick="clearQuery()">🗑 Clear</button>
+                </div>
+            </div>
+            <div class="panel">
+                <h2>💡 Sample Queries</h2>
+                <ul id="sampleQueries" class="sample-queries">
+                    <li onclick="loadQuery('SELECT * FROM manufacturing_quality LIMIT 10;')">
+                        <strong>View all records (first 10)</strong>
+                        <code>SELECT * FROM manufacturing_quality LIMIT 10;</code>
+                    </li>
+                    <li onclick="loadQuery('SELECT product_name, COUNT(*) as batches, AVG(quality_score) as avg_quality, AVG(pass_rate) as avg_pass_rate FROM manufacturing_quality GROUP BY product_name;')">
+                        <strong>Quality by Product</strong>
+                        <code>Quality metrics grouped by product</code>
+                    </li>
+                    <li onclick="loadQuery('SELECT production_line, COUNT(*) as batches, SUM(defect_count) as total_defects, AVG(pass_rate) as avg_pass_rate FROM manufacturing_quality GROUP BY production_line ORDER BY total_defects DESC;')">
+                        <strong>Defects by Production Line</strong>
+                        <code>Find which line has most defects</code>
+                    </li>
+                    <li onclick="loadQuery('SELECT shift, COUNT(*) as batches, AVG(quality_score) as avg_quality FROM manufacturing_quality GROUP BY shift;')">
+                        <strong>Quality by Shift</strong>
+                        <code>Compare quality across shifts</code>
+                    </li>
+                    <li onclick="loadQuery('SELECT * FROM manufacturing_quality WHERE status = \"FAIL\" ORDER BY defect_count DESC;')">
+                        <strong>Failed Batches</strong>
+                        <code>View all failed production batches</code>
+                    </li>
+                    <li onclick="loadQuery('SELECT defect_type, COUNT(*) as count, SUM(defect_count) as total_defects FROM manufacturing_quality WHERE defect_type IS NOT NULL GROUP BY defect_type ORDER BY total_defects DESC;')">
+                        <strong>Defect Analysis</strong>
+                        <code>Most common defect types</code>
+                    </li>
+                </ul>
+            </div>
+            <div class="panel results-panel">
+                <h2>📈 Query Results</h2>
+                <div id="resultsContainer">
+                    <div class="info-box">
+                        👆 Write a query and click "Run Query" to see results here<br>
+                        💡 Or click on a sample query to try it out!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // This is a simple interface - for actual execution, you'll need to use the Python script
+        // or run queries via SQLite command line
+        
+        function loadQuery(query) {
+            document.getElementById('queryEditor').value = query;
+        }
+
+        function clearQuery() {
+            document.getElementById('queryEditor').value = '';
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="info-box">
+                    👆 Write a query and click "Run Query" to see results here
+                </div>
+            `;
+        }
+
+        function executeQuery() {
+            const query = document.getElementById('queryEditor').value.trim();
+            
+            if (!query) {
+                showError('Please enter a query');
+                return;
+            }
+
+            // Show instruction to use Python script
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="info-box">
+                    <strong>📌 To execute queries, use one of these methods:</strong><br><br>
+                    <strong>Method 1: Python Script (Recommended)</strong><br>
+                    Run: <code>python run_query.py</code> and enter your query<br><br>
+                    <strong>Method 2: SQLite Command Line</strong><br>
+                    Run: <code>sqlite3 quality_analysis.db</code><br>
+                    Then type your query<br><br>
+                    <strong>Your Query:</strong><br>
+                    <code style="background: #f0f0f0; padding: 10px; display: block; margin-top: 10px;">${query}</code>
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="error-box">
+                    ❌ <strong>Error:</strong> ${message}
+                </div>
+            `;
+        }
+
+        // Allow Ctrl+Enter to execute
+        document.getElementById('queryEditor').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                executeQuery();
+            }
+        });
+    </script>
+</body>
+</html>
